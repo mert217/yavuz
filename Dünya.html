@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glassly</title>
-<link rel="icon" href="/icon.svg">
+<link rel="icon" href="./icon.svg">
 <style>
 :root{
   --ink:#eaf3f7; --ink2:#a9bdc8; --ink3:#6f8795;
@@ -74,23 +74,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .msg code{font:13px ui-monospace,"JetBrains Mono",monospace;background:var(--pane2);border-radius:6px;padding:1px 5px}
 .msg pre{background:rgba(0,0,0,.28);border:1px solid var(--edge);border-radius:12px;padding:12px 14px;overflow:auto;margin:.6em 0}
 .msg pre code{background:none;padding:0}
-.chip{align-self:flex-start;display:flex;align-items:center;gap:9px;border:1px solid var(--edge);background:var(--pane);border-radius:12px;padding:6px 12px;font-size:13.5px;color:var(--ink2);max-width:100%}
-.chip b{color:var(--ink);font-weight:600}
-.chip .arg{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.chip .st{margin-left:auto;padding-left:8px;white-space:nowrap}
-.chip.done .st{color:var(--good)}.chip.failed .st{color:var(--bad)}
-.spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--edge);border-top-color:var(--accent);animation:sp .8s linear infinite;flex:none}
-@keyframes sp{to{transform:rotate(360deg)}}
-.confirm{align-self:stretch;border-radius:18px;padding:16px 18px;border:1px solid var(--edge);background:var(--pane2);box-shadow:inset 0 1px 0 var(--hi)}
-.confirm h4{margin:0 0 10px;font-size:14px}
-.confirm dl{display:grid;grid-template-columns:70px 1fr;gap:4px 10px;margin:0 0 10px;font-size:14px}
-.confirm dt{color:var(--ink3)}.confirm dd{margin:0;overflow-wrap:anywhere}
-.confirm .body{white-space:pre-wrap;background:rgba(0,0,0,.18);border-radius:12px;padding:10px 12px;max-height:230px;overflow:auto;font-size:14px}
-.confirm .row{display:flex;gap:8px;margin-top:12px}
-.btn{border:0;border-radius:12px;padding:9px 18px;font-weight:600;background:var(--accent);color:var(--accent-ink)}
-.btn:hover{filter:brightness(1.08)}
-.btn.alt{background:transparent;border:1px solid var(--edge);color:var(--ink)}
-.confirm.settled{opacity:.7}
 .err{align-self:stretch;border:1px solid color-mix(in srgb,var(--bad) 50%,transparent);color:var(--bad);border-radius:12px;padding:9px 13px;font-size:14px}
 
 .empty{margin:7vh auto 0;max-width:640px;text-align:center}
@@ -127,13 +110,13 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .dlg .hint a{color:var(--accent)}
 .dlg .row{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);padding:9px 16px;border-radius:12px;z-index:9;font-size:14px}
-@media(prefers-reduced-motion:reduce){.spin{animation-duration:2s}.modes .thumb{transition:none}}
+@media(prefers-reduced-motion:reduce){.modes .thumb{transition:none}}
 </style>
 </head>
 <body>
 <div class="app">
   <aside class="side glass">
-    <div class="brand"><img src="/icon.svg" alt="">Glassly</div>
+    <div class="brand"><img src="./icon.svg" alt="" onerror="this.style.display='none'">Glassly</div>
     <button class="new" id="newChat">Yeni sohbet</button>
     <div class="list" id="list"></div>
     <div class="foot"><button class="ghost" id="openSettings">Ayarlar</button></div>
@@ -142,7 +125,7 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   <main class="main glass">
     <div class="top">
       <h1 id="title">Yeni sohbet</h1>
-      <span class="pill" id="pillG" title="Gmail ve Drive"><i class="dot"></i><span id="pillGt">Google bağlı değil</span></span>
+      <span class="pill" id="pillStatus" title="API Bağlantı Durumu"><i class="dot"></i><span id="pillText">Hazır</span></span>
     </div>
     <div class="scroll" id="scroll"><div class="col" id="col"></div></div>
     <div class="composer">
@@ -167,37 +150,84 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
   <h2>Ayarlar</h2>
   <h3>Yapay zekâ sağlayıcısı</h3>
   <label for="prov">Sağlayıcı</label><select id="prov"></select>
-  <label for="key">API anahtarı <span id="keyHint"></span></label><input id="key" type="password" autocomplete="off" placeholder="Değiştirmek için yeni anahtarı yapıştır">
+  <label for="key">API anahtarı <span id="keyHint"></span></label><input id="key" type="password" autocomplete="off" placeholder="API anahtarını yapıştır (ücretsiz uç noktalarda boş bırakabilirsin)">
   <div class="hint"><a id="keyLink" target="_blank" rel="noopener">Anahtar al</a></div>
-  <label for="base">Adres</label><input id="base">
+  <label for="base">API Adresi (OpenAI Uyumlu Endpoint)</label><input id="base" placeholder="https://api.openai.com/v1">
   <label>Modeller</label>
   <div class="g3"><input id="mfast" placeholder="Hızlı"><input id="mnormal" placeholder="Normal"><input id="multra" placeholder="Ultra"></div>
-  <div class="hint">Model adları sağlayıcıya göre değişir; eskiyen bir ad hata verirse buradan güncelle.</div>
+  <div class="hint">Ayarlar ve sohbetler yalnızca tarayıcında (localStorage) saklanır.</div>
 
-  <h3>Google (Gmail ve Drive)</h3>
-  <label for="gid">Client ID</label><input id="gid" autocomplete="off">
-  <label for="gsec">Client Secret <span id="gsecHint"></span></label><input id="gsec" type="password" autocomplete="off">
-  <div class="hint">Google Cloud Console'da "Masaüstü uygulaması" türünde bir OAuth istemcisi oluştur. Adımlar README.md içinde.</div>
-  <div class="row">
-    <button class="btn" id="gconnect">Google'ı bağla</button>
-    <button class="btn alt" id="gdisc" hidden>Bağlantıyı kes</button>
-    <span id="gstat" class="hint"></span>
-  </div>
   <div class="row" style="margin-top:24px;justify-content:flex-end">
     <button class="btn alt" id="close">Kapat</button><button class="btn" id="save">Kaydet</button>
   </div>
 </div></dialog>
 
 <script>
-const TOKEN="__TOKEN__";
 const $=s=>document.querySelector(s);
-const H={"X-Glassly-Token":TOKEN,"Content-Type":"application/json"};
-const api=(p,b,m)=>fetch(p,{method:m||(b===undefined?"GET":"POST"),headers:H,body:b===undefined?undefined:JSON.stringify(b)}).then(r=>r.json());
-let S=null, chatId="", view=[], busy=false, mode=localStorage.getItem("glassly.mode")||"normal";
 
-const TOOL={gmail_search:["Gmail'de arıyor",a=>a.query||"son postalar"],gmail_read:["E-postayı okuyor",a=>a.message_id],
- gmail_send:["E-posta gönderiyor",a=>a.to],gmail_draft:["Taslak hazırlıyor",a=>a.to],
- drive_search:["Drive'da arıyor",a=>a.query||"son dosyalar"],drive_read:["Dosyayı okuyor",a=>a.file_id]};
+const PRESETS={
+  pollinations:{
+    label:"Pollinations AI (Anahtarsız / Ücretsiz)",
+    base_url:"https://text.pollinations.ai/openai",
+    key_url:"",
+    requires_key:false,
+    models:{fast:"openai-fast",normal:"openai",ultra:"openai-large"}
+  },
+  groq:{
+    label:"Groq (Ücretsiz Hızlı API)",
+    base_url:"https://api.groq.com/openai/v1",
+    key_url:"https://console.groq.com/keys",
+    requires_key:true,
+    models:{fast:"llama-3.1-8b-instant",normal:"llama-3.3-70b-versatile",ultra:"deepseek-r1-distill-llama-70b"}
+  },
+  openrouter:{
+    label:"OpenRouter",
+    base_url:"https://openrouter.ai/api/v1",
+    key_url:"https://openrouter.ai/keys",
+    requires_key:true,
+    models:{fast:"google/gemini-2.0-flash-lite-001",normal:"google/gemini-2.5-flash",ultra:"anthropic/claude-3.7-sonnet"}
+  },
+  openai:{
+    label:"OpenAI",
+    base_url:"https://api.openai.com/v1",
+    key_url:"https://platform.openai.com/api-keys",
+    requires_key:true,
+    models:{fast:"gpt-4o-mini",normal:"gpt-4o",ultra:"o3-mini"}
+  },
+  custom:{
+    label:"Özel (OpenAI Uyumlu)",
+    base_url:"https://api.openai.com/v1",
+    key_url:"",
+    requires_key:false,
+    models:{fast:"gpt-4o-mini",normal:"gpt-4o",ultra:"gpt-4o"}
+  }
+};
+
+function loadConfig(){
+  try{
+    const saved=JSON.parse(localStorage.getItem("glassly.config")||"null");
+    if(saved) return saved;
+  }catch{}
+  const def=PRESETS.pollinations;
+  return {
+    provider:"pollinations",
+    base_url:def.base_url,
+    api_key:"",
+    models:{...def.models}
+  };
+}
+function saveConfigData(cfg){
+  localStorage.setItem("glassly.config",JSON.stringify(cfg));
+}
+
+function loadChats(){
+  try{return JSON.parse(localStorage.getItem("glassly.chats")||"[]")}catch{return[]}
+}
+function saveChats(chats){
+  localStorage.setItem("glassly.chats",JSON.stringify(chats));
+}
+
+let CFG=loadConfig(), chats=loadChats(), chatId="", view=[], busy=false, mode=localStorage.getItem("glassly.mode")||"normal";
 
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 function inline(s){
@@ -231,121 +261,219 @@ function node(it){
   const d=document.createElement("div");d.dataset.id=it.id||"";
   if(it.k==="user"){d.className="msg user";d.textContent=it.text}
   else if(it.k==="assistant"){d.className="msg assistant";d.innerHTML=md(it.text)}
-  else if(it.k==="tool"){
-    const [verb,fn]=TOOL[it.name]||[it.name,()=>""];
-    d.className="chip "+(it.state||"running");
-    const arg=fn(it.args||{});
-    d.innerHTML=(it.state==="running"?'<i class="spin"></i>':"")+`<b>${esc(verb)}</b><span class="arg">${esc(arg)}</span>`+
-      (it.state&&it.state!=="running"?`<span class="st">${it.state==="done"?"✓ ":"✕ "}${esc(it.summary||"")}</span>`:"");
-  }else if(it.k==="confirm"){
-    const a=it.args||{};d.className="confirm"+(it.state!=="pending"?" settled":"");
-    d.innerHTML=`<h4>${it.state==="pending"?"Bu e-posta gönderilsin mi?":it.state==="approved"?"Onaylandı":"Gönderilmedi"}</h4>
-      <dl><dt>Kime</dt><dd>${esc(a.to||"")}</dd>${a.cc?`<dt>Cc</dt><dd>${esc(a.cc)}</dd>`:""}<dt>Konu</dt><dd>${esc(a.subject||"")}</dd></dl>
-      <div class="body">${esc(a.body||"")}</div>`+
-      (it.state==="pending"?'<div class="row"><button class="btn" data-ok="1">Gönder</button><button class="btn alt" data-ok="0">Vazgeç</button></div>':"");
-    d.querySelectorAll("button").forEach(b=>b.onclick=()=>decide(b.dataset.ok==="1"));
-  }else if(it.k==="error"){d.className="err";d.textContent=it.text}
+  else if(it.k==="error"){d.className="err";d.textContent=it.text}
   return d;
 }
 function render(){
   const col=$("#col");col.innerHTML="";
   if(!view.length){
-    col.innerHTML=`<div class="empty"><h2>Bugün ne yapalım?</h2><p>Postalarını okuyabilir, mail gönderebilir, Drive'ında arama yapabilirim.</p>
-    <div class="sugg">${["Son okunmamış 5 mailimi özetle","Drive'da “bütçe” geçen dosyaları bul","Ali'ye yarınki toplantıyı ertelediğimi yaz","Bu haftaki fatura maillerini listele"].map(t=>`<button>${esc(t)}</button>`).join("")}</div></div>`;
+    col.innerHTML=`<div class="empty"><h2>Bugün ne yapalım?</h2><p>Tamamen tarayıcı üzerinden çalışan Glassly AI ile sohbet etmeye başla.</p>
+    <div class="sugg">${["Kendini kısaca tanıt","Python ile basit bir hesap makinesi yaz","Ders çalışma planı hazırla","Bana yaratıcı bir proje fikri ver"].map(t=>`<button>${esc(t)}</button>`).join("")}</div></div>`;
     col.querySelectorAll(".sugg button").forEach(b=>b.onclick=()=>{$("#input").value=b.textContent;send()});
   } else view.forEach(it=>col.appendChild(node(it)));
   const sc=$("#scroll");sc.scrollTop=sc.scrollHeight;
 }
-function apply(ev){
-  if(ev.type==="add"){view.push(ev.item);render()}
-  else if(ev.type==="update"){const it=view.find(v=>v.id===ev.id);if(it){Object.assign(it,ev.patch);render()}}
-  else if(ev.type==="chat"){chatId=ev.id;$("#title").textContent=ev.title;loadList()}
-  else if(ev.type==="error"){view.push({k:"error",text:ev.message});render()}
+
+function persistCurrentChat(title){
+  if(!chatId){
+    chatId="c_"+Date.now();
+    chats.unshift({id:chatId,title:title||"Yeni sohbet",view:[...view]});
+  }else{
+    const idx=chats.findIndex(c=>c.id===chatId);
+    if(idx>=0){
+      if(title) chats[idx].title=title;
+      chats[idx].view=[...view];
+    }
+  }
+  saveChats(chats);
+  loadList();
 }
-async function run(path,body){
-  busy=true;$("#send").disabled=true;
-  try{
-    const r=await fetch(path,{method:"POST",headers:H,body:JSON.stringify(body)});
-    if(!r.ok){apply({type:"error",message:"İstek reddedildi ("+r.status+")"});return}
-    const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
-    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
-      let i;while((i=buf.indexOf("\n\n"))>=0){const c=buf.slice(0,i);buf=buf.slice(i+2);if(c.startsWith("data: "))apply(JSON.parse(c.slice(6)))}}
-  }catch(e){apply({type:"error",message:"Bağlantı koptu: "+e.message})}
-  finally{busy=false;$("#send").disabled=false;$("#input").focus();loadList()}
-}
-function send(){
+
+async function send(){
   const t=$("#input").value.trim();if(!t||busy)return;
   $("#input").value="";autosize();
-  run("/api/chat",{chat_id:chatId,message:t,mode});
-}
-function decide(ok){if(!busy)run("/api/confirm",{chat_id:chatId,approve:ok})}
 
-async function loadList(){
-  const rows=await api("/api/chats");const l=$("#list");l.innerHTML="";
-  rows.forEach(r=>{const d=document.createElement("div");d.className="item"+(r.id===chatId?" on":"");
+  const isFirst=!chatId;
+  view.push({id:"m_"+Date.now(),k:"user",text:t});
+  const shortTitle=t.length>36?t.slice(0,36)+"…":t;
+  if(isFirst) $("#title").textContent=shortTitle;
+  persistCurrentChat(isFirst?shortTitle:undefined);
+
+  const botId="m_"+(Date.now()+1);
+  const botMsg={id:botId,k:"assistant",text:"…"};
+  view.push(botMsg);
+  render();
+
+  busy=true;$("#send").disabled=true;
+  $("#pillText").textContent="Yanıt yazılıyor…";
+
+  try{
+    const endpoint=CFG.base_url.replace(/\/+$/,"")+"/chat/completions";
+    const headers={"Content-Type":"application/json"};
+    if(CFG.api_key) headers["Authorization"]="Bearer "+CFG.api_key;
+
+    const messages=view
+      .filter(m=>(m.k==="user"||m.k==="assistant")&&m.id!==botId)
+      .map(m=>({role:m.k,content:m.text}));
+
+    const res=await fetch(endpoint,{
+      method:"POST",
+      headers,
+      body:JSON.stringify({
+        model:CFG.models[mode]||"openai",
+        messages,
+        stream:true
+      })
+    });
+
+    if(!res.ok){
+      const errTxt=await res.text().catch(()=>"");
+      throw new Error(`HTTP ${res.status}: ${errTxt.slice(0,140)||res.statusText}`);
+    }
+
+    const contentType=res.headers.get("content-type")||"";
+    if(contentType.includes("text/event-stream")&&res.body){
+      const reader=res.body.getReader(),dec=new TextDecoder();
+      let buf="",full="";
+      while(true){
+        const {done,value}=await reader.read();
+        if(done) break;
+        buf+=dec.decode(value,{stream:true});
+        const lines=buf.split("\n");
+        buf=lines.pop()||"";
+        for(const line of lines){
+          const trimmed=line.trim();
+          if(!trimmed.startsWith("data:")) continue;
+          const payload=trimmed.slice(5).trim();
+          if(payload==="[DONE]") continue;
+          try{
+            const json=JSON.parse(payload);
+            const delta=json.choices?.[0]?.delta?.content||"";
+            if(delta){
+              full+=delta;
+              botMsg.text=full;
+              render();
+            }
+          }catch{}
+        }
+      }
+      if(!full) botMsg.text="(Boş yanıt döndü)";
+    }else{
+      const data=await res.json();
+      botMsg.text=data.choices?.[0]?.message?.content||"(Yanıt alınamadı)";
+    }
+    render();
+    persistCurrentChat();
+  }catch(e){
+    view=view.filter(m=>m.id!==botId);
+    view.push({k:"error",text:"Hata: "+e.message});
+    render();
+    persistCurrentChat();
+  }finally{
+    busy=false;$("#send").disabled=false;$("#input").focus();
+    updateStatusPill();
+  }
+}
+
+function loadList(){
+  const l=$("#list");l.innerHTML="";
+  chats.forEach(r=>{
+    const d=document.createElement("div");d.className="item"+(r.id===chatId?" on":"");
     d.innerHTML=`<span>${esc(r.title)}</span><button class="x" title="Sil" aria-label="Sohbeti sil">×</button>`;
     d.onclick=()=>openChat(r.id);
-    d.querySelector(".x").onclick=async e=>{e.stopPropagation();await api("/api/chats/"+r.id,undefined,"DELETE");if(r.id===chatId)newChat();else loadList()};
-    l.appendChild(d)});
+    d.querySelector(".x").onclick=e=>{
+      e.stopPropagation();
+      chats=chats.filter(c=>c.id!==r.id);
+      saveChats(chats);
+      if(r.id===chatId) newChat(); else loadList();
+    };
+    l.appendChild(d);
+  });
 }
-async function openChat(id){
-  if(busy)return;const c=await api("/api/chats/"+id);chatId=c.id;view=c.view;$("#title").textContent=c.title;render();loadList();
+function openChat(id){
+  if(busy)return;
+  const c=chats.find(x=>x.id===id);if(!c)return;
+  chatId=c.id;view=[...c.view];$("#title").textContent=c.title;render();loadList();
 }
-function newChat(){if(busy)return;chatId="";view=[];$("#title").textContent="Yeni sohbet";render();loadList();$("#input").focus()}
+function newChat(){
+  if(busy)return;
+  chatId="";view=[];$("#title").textContent="Yeni sohbet";render();loadList();$("#input").focus();
+}
 
 function setMode(m){
   mode=m;localStorage.setItem("glassly.mode",m);
   document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
   const b=document.querySelector(`#modes button[data-m="${m}"]`),t=$("#thumb");
   t.style.left=b.offsetLeft+"px";t.style.width=b.offsetWidth+"px";
-  $("#modelName").textContent=S?(S.models[m]||"model adı boş"):"";
+  $("#modelName").textContent=CFG?(CFG.models[m]||"model adı boş"):"";
 }
 function autosize(){const t=$("#input");t.style.height="auto";t.style.height=Math.min(t.scrollHeight,180)+"px"}
 
-async function refresh(){
-  S=await api("/api/state");
-  const g=S.google;$("#pillG").classList.toggle("on",g.connected);
-  $("#pillGt").textContent=g.connected?("Gmail ve Drive"+(g.email?" · "+g.email:"")):"Google bağlı değil";
-  setMode(mode);
+function updateStatusPill(){
+  const preset=PRESETS[CFG.provider];
+  const ready=!preset?.requires_key||Boolean(CFG.api_key);
+  $("#pillStatus").classList.toggle("on",ready);
+  $("#pillText").textContent=ready?(preset?preset.label.split(" ")[0]:"Bağlı"):"API Anahtarı Gerekli";
 }
+
 function fillSettings(){
-  const p=$("#prov");p.innerHTML=Object.entries(S.presets).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join("");
-  p.value=S.provider;$("#base").value=S.base_url;$("#key").value="";$("#keyHint").textContent=S.has_key?"(kayıtlı "+S.key_hint+")":"";
-  $("#mfast").value=S.models.fast;$("#mnormal").value=S.models.normal;$("#multra").value=S.models.ultra;
-  $("#gid").value=S.google.client_id;$("#gsec").value="";$("#gsecHint").textContent=S.google.has_secret?"(kayıtlı)":"";
-  $("#gstat").textContent=S.google.connected?"Bağlı"+(S.google.email?": "+S.google.email:""):"Bağlı değil";
-  $("#gdisc").hidden=!S.google.connected;$("#gconnect").textContent=S.google.connected?"Yeniden bağla":"Google'ı bağla";
-  $("#keyLink").href=S.presets[p.value].key_url||"#";$("#keyLink").hidden=!S.presets[p.value].key_url;
+  const p=$("#prov");
+  p.innerHTML=Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join("");
+  p.value=PRESETS[CFG.provider]?CFG.provider:"custom";
+  $("#base").value=CFG.base_url;
+  $("#key").value=CFG.api_key||"";
+  $("#keyHint").textContent=CFG.api_key?"(kayıtlı)":"";
+  $("#mfast").value=CFG.models.fast;
+  $("#mnormal").value=CFG.models.normal;
+  $("#multra").value=CFG.models.ultra;
+  const info=PRESETS[p.value];
+  $("#keyLink").href=info.key_url||"#";
+  $("#keyLink").hidden=!info.key_url;
 }
-$("#prov").onchange=()=>{const v=S.presets[$("#prov").value];if($("#prov").value!=="custom"){$("#base").value=v.base_url;$("#mfast").value=v.models.fast;$("#mnormal").value=v.models.normal;$("#multra").value=v.models.ultra}
-  $("#keyLink").href=v.key_url||"#";$("#keyLink").hidden=!v.key_url};
-async function saveSettings(quiet){
-  S=await api("/api/config",{provider:$("#prov").value,base_url:$("#base").value,api_key:$("#key").value,
-    models:{fast:$("#mfast").value,normal:$("#mnormal").value,ultra:$("#multra").value},
-    google_client_id:$("#gid").value,google_client_secret:$("#gsec").value});
-  await refresh();fillSettings();if(!quiet)toast("Kaydedildi");
+$("#prov").onchange=()=>{
+  const v=PRESETS[$("#prov").value];
+  if($("#prov").value!=="custom"){
+    $("#base").value=v.base_url;
+    $("#mfast").value=v.models.fast;
+    $("#mnormal").value=v.models.normal;
+    $("#multra").value=v.models.ultra;
+  }
+  $("#keyLink").href=v.key_url||"#";
+  $("#keyLink").hidden=!v.key_url;
+};
+function saveSettings(){
+  CFG={
+    provider:$("#prov").value,
+    base_url:$("#base").value.trim(),
+    api_key:$("#key").value.trim(),
+    models:{
+      fast:$("#mfast").value.trim(),
+      normal:$("#mnormal").value.trim(),
+      ultra:$("#multra").value.trim()
+    }
+  };
+  saveConfigData(CFG);
+  updateStatusPill();
+  setMode(mode);
+  toast("Kaydedildi");
+  $("#dlg").close();
 }
 function toast(t){const d=document.createElement("div");d.className="toast glass";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
-$("#save").onclick=()=>saveSettings();
+
+$("#save").onclick=saveSettings;
 $("#close").onclick=()=>$("#dlg").close();
 $("#openSettings").onclick=()=>{fillSettings();$("#dlg").showModal()};
-$("#gconnect").onclick=async()=>{
-  await saveSettings(true);const r=await api("/api/google/start",{});
-  if(r.error){toast(r.error);return}
-  $("#gstat").textContent="Tarayıcıda Google izin sayfası açıldı…";
-  for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,2000));await refresh();if(S.google.connected){fillSettings();toast("Google bağlandı");return}}
-};
-$("#gdisc").onclick=async()=>{S=await api("/api/google/disconnect",{});await refresh();fillSettings()};
-
-$("#newChat").onclick=newChat;$("#send").onclick=send;
+$("#newChat").onclick=newChat;
+$("#send").onclick=send;
 $("#input").addEventListener("input",autosize);
 $("#input").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
 document.querySelectorAll("#modes button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 addEventListener("resize",()=>setMode(mode));
-setInterval(()=>api("/api/ping").catch(()=>{}),10000);
 
-(async()=>{await refresh();render();await loadList();setMode(mode);api("/api/ping");
-  if(!S.has_key){fillSettings();$("#dlg").showModal()}})();
+updateStatusPill();
+render();
+loadList();
+setMode(mode);
 </script>
 </body>
 </html>
